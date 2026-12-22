@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
+  <title>快速输入</title>
+  <link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+  <div class="ov-panel">
+    <div class="ov-head">
+      <div class="ov-grip" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="ov-title">快速输入</div>
+      <div class="ov-drag-fill"></div>
+      <div class="ov-hint"><kbd>Esc</kbd> 收起</div>
+    </div>
+
+    <textarea id="ovInput" class="ov-input" placeholder="输入要说的话，回车立即播报…" spellcheck="false" maxlength="2000"></textarea>
+
+    <div id="ovPhrases" class="ov-phrases"></div>
+
+    <div class="ov-bar">
+      <select id="ovVoice" class="ov-voice" title="选择语音接口与音色"></select>
+      <div class="ov-actions">
+        <button id="ovStop" class="ov-stop hidden" title="停止播报">
+          <svg viewBox="0 0 24 24" width="13" height="13"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
+        </button>
+        <button id="ovSpeak" class="ov-speak">
+          <svg class="ov-play-icon" viewBox="0 0 24 24" width="13" height="13"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+          <span class="ov-spinner" aria-hidden="true"></span>
+          <span id="ovSpeakText">播报</span>
+          <kbd>↵</kbd>
+        </button>
+      </div>
+    </div>
+
+    <div id="ovError" class="ov-error hidden"></div>
+  </div>
+  <script src="overlay.js"></script>
+</body>
+</html>

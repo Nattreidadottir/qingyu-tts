@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' file: blob:; connect-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>轻语 TTS</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="titlebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <path d="M5 9v6M9.5 6v12M14 3.5v17M18.5 7v10"/>
+        </svg>
+      </span>
+      <span class="brand-name">轻语 TTS</span>
+      <span class="brand-tag">豆包语音 → 虚拟麦克风</span>
+    </div>
+    <div class="titlebar-actions">
+      <button id="btnOpenOverlay" class="pill-btn" title="打开半透明快速输入浮窗">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5Z"/></svg>
+        <span>快速输入</span>
+        <kbd id="quickInputHint">⌘⇧Space</kbd>
+      </button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <nav class="nav">
+        <button class="nav-item active" data-page="synth">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>
+          <span>播报</span>
+        </button>
+        <button class="nav-item" data-page="phrases">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4V5Z"/></svg>
+          <span>常用语</span>
+          <span id="phrasesCount" class="nav-badge">0</span>
+        </button>
+        <button class="nav-item" data-page="settings">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+          <span>设置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="engine-mini" id="outputMini">
+          <span class="engine-dot" id="outDot"></span>
+          <div class="engine-mini-text">
+            <div class="engine-mini-title" id="outMiniTitle">输出设备</div>
+            <div class="engine-mini-sub" id="outMiniSub">检测中…</div>
+          </div>
+        </div>
+        <div class="version">轻语 TTS <span id="versionText">v0.2.0</span></div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- ============================== 播报 ============================== -->
+      <section id="page-synth" class="page active">
+        <div class="page-head">
+          <div>
+            <h1>播报</h1>
+            <p id="synthSubtitle">输入文字，合成后直接送入虚拟麦克风。</p>
+          </div>
+          <div class="output-status" id="outputStatus">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="outputStatusText">就绪</span>
+            <button id="btnStopPlayback" class="status-stop hidden" title="停止播报">停止</button>
+          </div>
+        </div>
+
+        <div class="composer card">
+          <textarea id="ttsInput" placeholder="输入要播报的文字…&#10;例如：注意，前方有敌人，准备集合！" spellcheck="false" maxlength="2000"></textarea>
+          <div class="composer-bar">
+            <div class="composer-controls">
+              <div class="control-group">
+                <label class="control-label">语音接口</label>
+                <div class="segmented" id="engineSeg">
+                  <button class="seg-btn" data-engine="volc">豆包语音</button>
+                  <button class="seg-btn" data-engine="edge">Edge 语音</button>
+                  <button class="seg-btn" data-engine="system">系统语音</button>
+                </div>
+              </div>
+              <div class="control-group voice-group">
+                <label class="control-label">音色</label>
+                <select id="voiceSelect" class="select"></select>
+              </div>
+              <div class="control-group speed-group">
+                <label class="control-label">语速 <span id="speedValue" class="speed-value">1×</span></label>
+                <input id="speedRange" type="range" min="0.5" max="1.5" step="0.05" value="1">
+              </div>
+            </div>
+            <div class="composer-action">
+              <span id="charCount" class="char-count">0 / 2000</span>
+              <button id="btnSpeak" class="primary-btn">
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <svg class="btn-icon btn-icon-play" viewBox="0 0 24 24" width="14" height="14"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+                <span id="btnSpeakText">播报</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="synth-grid">
+          <div class="card quick-card">
+            <div class="card-head">
+              <h3>常用语</h3>
+              <button class="link-btn" data-goto="phrases">管理</button>
+            </div>
+            <div id="synthPhrases" class="phrase-chips"></div>
+          </div>
+          <div class="card remote-card">
+            <div class="card-head">
+              <h3>手机遥控</h3>
+              <button class="link-btn" data-goto="settings">设置</button>
+            </div>
+            <div id="remoteMini" class="remote-mini"></div>
+          </div>
+        </div>
+
+        <div class="tips-line">
+          <span><kbd class="kbd-hint">Ctrl/⌘ + Enter</kbd> 快速播报</span>
+          <span class="tip-dot"></span>
+          <span><kbd class="kbd-hint" id="hintOverlay">⌘⇧Space</kbd> 呼出半透明输入框</span>
+          <span class="tip-dot"></span>
+          <span><kbd class="kbd-hint" id="hintClipboard">⌘⇧B</kbd> 播报剪贴板文字</span>
+        </div>
+      </section>
+
+      <!-- ============================== 常用语 ============================== -->
+      <section id="page-phrases" class="page">
+        <div class="page-head">
+          <div>
+            <h1>常用语</h1>
+            <p>手机遥控页面的「快捷播报」和浮窗都会读取这里的列表。</p>
+          </div>
+        </div>
+
+        <div class="card phrase-add">
+          <textarea id="phraseNewInput" placeholder="输入一条常用语，例如：注意，前方有敌人！" rows="2" maxlength="500" spellcheck="false"></textarea>
+          <div class="phrase-add-bar">
+            <span class="muted">添加后会同步出现在播报页、浮窗和手机遥控页</span>
+            <button id="btnAddPhrase" class="primary-btn">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span>添加常用语</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="phrasesList" class="phrase-list"></div>
+      </section>
+
+      <!-- ============================== 设置 ============================== -->
+      <section id="page-settings" class="page">
+        <div class="page-head">
+          <div>
+            <h1>设置</h1>
+            <p>语音接口、虚拟麦克风、浮窗、快捷键与局域网遥控。</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="card settings-card span-2">
+            <h3>豆包 / 火山引擎 TTS</h3>
+            <p class="card-desc">在火山引擎「豆包语音」控制台开通语音合成服务后填入凭证。新版控制台推荐使用 API Key；旧版控制台可使用 AppID + Access Token（V3 或 V1 接口）。</p>
+            <div class="volc-mode-row">
+              <div class="field">
+                <span>接入方式</span>
+                <select id="volcMode" class="select">
+                  <option value="v3">新版接口 V3（API Key）</option>
+                  <option value="v1">旧版接口 V1（AppID + Access Token）</option>
+                </select>
+              </div>
+              <div class="field">
+                <span>服务地址（留空使用官方默认）</span>
+                <input id="volcBaseUrl" type="text" placeholder="https://openspeech.bytedance.com" spellcheck="false">
+              </div>
+            </div>
+            <div id="volcV3Fields" class="field-grid">
+              <label class="field">
+                <span>API Key（新版控制台）</span>
+                <input id="volcApiKey" type="password" placeholder="粘贴控制台 API Key" spellcheck="false" autocomplete="off">
+              </label>
+              <label class="field">
+                <span>资源版本（需与已开通的音色版本一致）</span>
+                <select id="volcResource" class="select">
+                  <option value="seed-tts-2.0">seed-tts-2.0 · 豆包语音合成 2.0</option>
+                  <option value="seed-tts-1.0">seed-tts-1.0 · 豆包语音合成 1.0</option>
+                  <option value="seed-tts-1.0-concurr">seed-tts-1.0-concurr · 1.0 并发版</option>
+                </select>
+              </label>
+              <label class="field span-2">
+                <span>音色 ID（2.0 音色以 uranus / saturn 结尾，需与资源版本和控制台已开通音色一致）</span>
+                <input id="volcSpeaker" type="text" list="volcVoiceList" placeholder="zh_female_vv_uranus_bigtts" spellcheck="false" autocomplete="off">
+                <datalist id="volcVoiceList"></datalist>
+              </label>
+            </div>
+            <div id="volcV1Fields" class="field-grid hidden">
+              <label class="field">
+                <span>AppID</span>
+                <input id="volcV1AppId" type="text" placeholder="旧版控制台 AppID" spellcheck="false" autocomplete="off">
+              </label>
+              <label class="field">
+                <span>Access Token</span>
+                <input id="volcV1Token" type="password" placeholder="旧版控制台 Access Token" spellcheck="false" autocomplete="off">
+              </label>
+              <label class="field">
+                <span>Cluster</span>
+                <input id="volcV1Cluster" type="text" placeholder="volcano_tts" spellcheck="false">
+              </label>
+              <label class="field">
+                <span>音色 ID（V1 仅支持 1.0 音色）</span>
+                <input id="volcV1Voice" type="text" list="volcVoiceListV1" placeholder="zh_female_shuangkuaisisi_moon_bigtts" spellcheck="false" autocomplete="off">
+                <datalist id="volcVoiceListV1"></datalist>
+              </label>
+            </div>
+            <div class="setting-foot">
+              <span id="volcTestResult" class="test-result"></span>
+              <button id="btnVolcTest" class="ghost-btn">保存并测试</button>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <h3>输出到虚拟麦克风</h3>
+            <p class="card-desc">把播放设备设为虚拟声卡；在语翼软件里把麦克风选成同一个虚拟设备，就能收到这里的播报声音。</p>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">输出设备</div>
+                <div class="setting-sub" id="virtualHint">正在检测设备…</div>
+              </div>
+              <select id="outputDeviceSelect" class="select">
+                <option value="default">系统默认输出</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">Edge 语音代理（可选）</div>
+                <div class="setting-sub">留空直连；仅在使用 Edge 语音时需要</div>
+              </div>
+              <input id="proxyInput" class="text-input" type="text" placeholder="留空直连" spellcheck="false">
+            </div>
+            <div class="setting-foot left">
+              <span id="virtualDeviceNote" class="data-dir-label"></span>
+              <button id="btnUseVirtual" class="ghost-btn hidden">选用虚拟麦克风</button>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <h3>快速输入浮窗</h3>
+            <p class="card-desc">半透明、置顶、独立显示；在任意应用里按快捷键呼出，回车即播报。</p>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">浮窗不透明度</div>
+                <div class="setting-sub">数值越小越透明</div>
+              </div>
+              <div class="inline-range">
+                <input id="opacityRange" type="range" min="35" max="95" step="1" value="70">
+                <span id="opacityValue" class="range-value">70%</span>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">失焦自动收起</div>
+                <div class="setting-sub">关闭后需按 Esc 才会隐藏浮窗</div>
+              </div>
+              <label class="switch">
+                <input id="overlayAutoHide" type="checkbox" checked>
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-foot left">
+              <button id="btnPreviewOverlay" class="ghost-btn">预览浮窗</button>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <h3>全局快捷键</h3>
+            <p class="card-desc">点击输入框后按下新组合键即可修改，需包含 ⌘ / Ctrl / Alt / Shift 之一。</p>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">快速输入</div>
+                <div class="setting-sub">唤出半透明输入浮窗</div>
+              </div>
+              <div class="hotkey-cell">
+                <span class="hotkey-status" data-status-for="quickInput"></span>
+                <input class="hotkey-input" data-action="quickInput" readonly>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">朗读剪贴板</div>
+                <div class="setting-sub">直接播报当前剪贴板文字</div>
+              </div>
+              <div class="hotkey-cell">
+                <span class="hotkey-status" data-status-for="speakClipboard"></span>
+                <input class="hotkey-input" data-action="speakClipboard" readonly>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-name">停止播报</div>
+                <div class="setting-sub">立即停止合成与输出</div>
+              </div>
+              <div class="hotkey-cell">
+                <span class="hotkey-status" data-status-for="stop"></span>
+                <input class="hotkey-input" data-action="stop" readonly>
+              </div>
+            </div>
+            <div class="setting-foot left">
+              <button id="btnResetShortcuts" class="ghost-btn">恢复默认快捷键</button>
+            </div>
+          </div>
+
+          <div class="card settings-card span-2">
+            <h3>局域网遥控</h3>
+            <p class="card-desc">同一 Wi-Fi 下的手机或电脑用浏览器打开下方地址，就能输入文字或点快捷语远程播报；二维码可直接扫码打开。</p>
+            <div class="volc-mode-row">
+              <div class="setting-row no-border">
+                <div>
+                  <div class="setting-name">启用遥控页面</div>
+                  <div class="setting-sub">内置 HTTP 服务，仅限局域网访问</div>
+                </div>
+                <label class="switch">
+                  <input id="remoteEnabled" type="checkbox" checked>
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="setting-row no-border">
+                <div>
+                  <div class="setting-name">端口</div>
+                  <div class="setting-sub">默认 8765；被占用时会自动顺延</div>
+                </div>
+                <input id="remotePort" class="text-input port-input" type="number" min="1024" max="65535" step="1" value="8765">
+              </div>
+            </div>
+            <div id="remotePanel" class="remote-panel"></div>
+          </div>
+
+          <div class="card settings-card span-2 about-card">
+            <h3>关于轻语 TTS <span id="aboutVersion">v0.2.0</span></h3>
+            <p class="card-desc">自研桌面播报工具：支持豆包 / 火山引擎 TTS（V3 API Key 与 V1 AppID+Token）、Edge 语音与系统语音，合成后输出到虚拟麦克风；带半透明浮动输入框与局域网手机遥控页面。</p>
+            <p class="card-desc muted">全部配置与常用语保存在本机。播报文字会发送到你所选用的语音合成服务（豆包 / 火山引擎或微软 Edge），请留意对应服务的计费与使用条款；局域网遥控没有密码保护，请只在可信的家庭 / 内网 Wi-Fi 下开启。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div id="toastLayer" class="toast-layer"></div>
+<script src="app.js"></script>
+</body>
+</html>

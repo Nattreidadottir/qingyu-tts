@@ -1,0 +1,27 @@
+{
+  "name": "qingyu-tts",
+  "productName": "轻语 TTS",
+  "version": "0.2.0",
+  "description": "豆包/火山引擎 TTS → 虚拟麦克风、半透明浮空输入框与局域网手机遥控",
+  "main": "src/main/main.js",
+  "author": "local",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "dev:debug": "electron . --dev --remote-debugging-port=9333",
+    "dev:inspect": "electron --inspect=9229 . --dev",
+    "start:debug": "electron . --dev",
+    "build": "zsh scripts/build.sh",
+    "build:win": "build-win.bat"
+  },
+  "dependencies": {
+    "node-edge-tts": "^1.2.12",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "37.10.3"
+  }
+}
