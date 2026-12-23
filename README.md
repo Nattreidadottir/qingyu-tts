@@ -4,6 +4,8 @@
 
 > 个人自研项目，与语翼、字节跳动 / 火山引擎、微软等公司无任何关联。与 QN-TTS 无关，未使用其任何代码或安装包。
 
+当前版本 **v0.2.0**（见 [Releases](https://github.com/Nattreidadottir/qingyu-tts/releases)）。
+
 ## 功能
 
 - **多引擎语音合成**
@@ -86,6 +88,11 @@ build-win.bat      # Windows：生成 dist/轻语 TTS-win32-x64/ 并压缩 zip�
 - `config.json` 中的 API Key / Access Token 为明文保存，请勿上传或分享该文件。
 - 局域网遥控服务**没有密码**，默认端口 `8765`（被占用自动顺延）。仅建议在可信的家庭 / 内部网络使用，用完可在设置中关闭；首次启动请在 Windows 防火墙中仅允许“专用网络”。
 - Edge 语音使用的是微软“大声朗读”的非官方接口，可能遇到 403 / 429 限流或接口变动，建议优先使用豆包语音或系统语音。
+
+## 版本
+
+- 当前：`v0.2.0`（对应 git 标签 `v0.2.0`，发布说明见 [Releases](https://github.com/Nattreidadottir/qingyu-tts/releases)）
+- 更早版本的源码快照未单独归档，以 git 标签为准
 
 ## 许可
 
