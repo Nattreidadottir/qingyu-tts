@@ -94,6 +94,10 @@ build-win.bat      # Windows：生成 dist/轻语 TTS-win32-x64/ 并压缩 zip�
 - 当前：`v0.2.0`（对应 git 标签 `v0.2.0`，发布说明见 [Releases](https://github.com/Nattreidadottir/qingyu-tts/releases)）
 - 更早版本的源码快照未单独归档，以 git 标签为准
 
+## 关于 AI 编程
+
+本项目由作者借助 AI 编程工具完成开发与发布：代码、文档与 Release 说明由 AI 生成或经 AI 修订，作者负责提出需求、实机验证与最终审核。AI 生成内容可能存在疏漏，使用前请自行评估；发现问题欢迎提交 Issue。
+
 ## 许可
 
 [MIT](LICENSE)
